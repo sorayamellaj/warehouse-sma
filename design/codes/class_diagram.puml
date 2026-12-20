@@ -30,6 +30,7 @@ class AGVAgent {
   - battery : float
   - current_order : Order
   + evaluate(a : Action) : float
+  + bid(order : Order) : float
 }
 
 class OrderAgent {
@@ -37,6 +38,7 @@ class OrderAgent {
   - destination : Node
   - priority : str
   + evaluate(a : Action) : float
+  + assign(bids : list) : str
 }
 
 class ChargingStationAgent {
@@ -91,7 +93,8 @@ class Message {
   - ts : str
   - source : str
   - value : dict
-  - unit : str
+  - unit : dict | str
+  - req_id : str
   + to_json() : str
   + from_json(s : str) : Message
 }
@@ -126,6 +129,9 @@ class NashEquilibrium {
 class ConsensusAlgorithm {
   - max_iterations : int
   - timeout : float
+  - round : int
+  - no_improve_count : int
+  + on_turn(msg : Message) : void
   + coordinate(agents : list, game : Game) : dict
   + best_response(agent : AGVAgent) : list
   + request_reservations(agent : AGVAgent) : bool

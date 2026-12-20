@@ -14,6 +14,9 @@
 | warehouse/charger/{id}/bid | AGVAgent | Bid for a charging slot | 1 | no | Event; must arrive |
 | warehouse/charger/{id}/queue | ChargingStationAgent | Queue and awarded slots | 1 | yes | State: late agents must see the queue |
 | sma/agent/{id}/statut | Agent / broker (LWT) | online / offline | 1 | yes | Failure detection must survive late subscribers |
+| warehouse/consensus/turn | AGVAgent | Turn token for the consensus: {round, next, improved} | 1 | no | If a token is lost, the consensus stalls |
+| warehouse/order/{id}/bid | AGVAgent | Robot bid for an order (estimated utility) | 1 | no | Event; must arrive |
+| warehouse/order/{id}/assign | OrderAgent | Robot chosen for the order | 1 | yes | State: late agents must see who is assigned |
 
 QoS 2 is not used: duplicates are harmless here (a repeated reservation request is ignored), and QoS 2 adds extra message exchanges.
 
@@ -26,6 +29,10 @@ QoS 2 is not used: duplicates are harmless here (a repeated reservation request 
 | ChargingStationAgent | warehouse/charger/c1/bid | Bids for its own station |
 | All agents | sma/agent/+/statut | Status of every agent |
 | Monitoring / logger | warehouse/# | Everything in the warehouse |
+| AGVAgent | warehouse/order/+ | New orders |
+| AGVAgent | warehouse/charger/+/cfp | Calls for proposals from all stations |
+| AGVAgent | warehouse/consensus/turn | Turn token |
+| OrderAgent o1 | warehouse/order/o1/bid | Bids for its own order |
 
 `+` replaces exactly one level, `#` replaces all following levels and must be last.
 
@@ -72,9 +79,16 @@ Example on warehouse/aisle/s2/request:
   "unit": { "segment": "id", "slot": "time slot" }
 }
 ```
+The formal JSON Schema of this envelope is in `design/message.schema.json` (draft-07). Every payload of every topic validates against it.
 
+turn token (warehouse/consensus/turn, QoS 1, not retained):
+  {"run": "a1b2c3d4", "seq": 7, "robots": ["agv1", "agv2", "agv3"], "next": "agv2",
+   "iterations": 3, "no_improve": 0, "improved": true, "last": "agv1",
+   "max_iterations": 50, "done": false, "converged": false}
+  (run = id of the consensus, seq = increasing number of the token, no_improve = consecutive turns without improvement)
+  
 ## 5. Security (bonus)
 
 - Authentication: username and password per agent on the broker
 - TLS on port 8883
-- ACL per topic: an AGVAgent may publish only on warehouse/agv/{its own id}/# and warehouse/aisle/+/request, and may not write on another agent's statut topic
+- ACL per topic: an AGVAgent may publish only on warehouse/agv/{its own id}/#, warehouse/aisle/+/request, warehouse/charger/+/bid, warehouse/order/+/bid, warehouse/consensus/turn and sma/agent/{its own id}/statut. It may not write on another agent's statut topic.

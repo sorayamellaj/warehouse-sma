@@ -19,11 +19,13 @@ KB --> A : layout, priority, safety zones
 A -> A : compute utilities U(a) for each action\n(UtilityFunction.compute)
 
 loop consensus iterations
+  B -> A : deliver turn token (warehouse/consensus/turn, next = agv07)
   A -> B : publish(warehouse/aisle/s2/request, QoS 1)
   B -> AA : deliver request
   AA -> B : publish(updated reservation table,\nQoS 1, retained)
   B -> A : deliver updated table
   A -> A : best_response()\nrecompute utility
+  A -> B : publish(warehouse/consensus/turn,\n{round, next, improved}, QoS 1)
 end
 
 alt convergence reached
